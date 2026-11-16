@@ -3,7 +3,53 @@
 #include "include.hpp"
 #include "intersect.hpp"
 #include "custom-instr.hpp"
+#include <cstring>
+#include <cstdint>
 
+/**FP4 test helpers==================================================== */
+
+using fp4x8_t = float; // 8x FP4 values packed into one float
+
+inline fp4x8_t fp4_mul(fp4x8_t a, fp4x8_t b) {
+#ifdef __riscv
+    fp4x8_t result;
+    asm volatile(".insn r 0x0b, 0x1, 0x0, %0, %1, %2"
+                 : "=f"(result)
+                 : "f"(a), "f"(b));
+    return result;
+#else
+    return 0.0f;
+#endif
+}
+
+inline fp4x8_t fp4_add(fp4x8_t a, fp4x8_t b) {
+#ifdef __riscv
+    fp4x8_t result;
+    asm volatile(".insn r 0x0b, 0x1, 0x1, %0, %1, %2"
+                 : "=f"(result)
+                 : "f"(a), "f"(b));
+    return result;
+#else
+    return 0.0f;
+#endif
+}
+
+inline float fp4_dot_f32(fp4x8_t a, fp4x8_t b) {
+#ifdef __riscv
+    float result;
+    asm volatile(".insn r 0x0b, 0x1, 0x2, %0, %1, %2"
+                 : "=f"(result)
+                 : "f"(a), "f"(b));
+    return result;
+#else
+    return 0.0f;
+#endif
+}
+
+
+//end FP4 test helpers==================================================
+
+/*
 inline static uint32_t encode_pixel(rtm::vec3 in)
 {
 	in = rtm::clamp(in, 0.0f, 1.0f);
@@ -180,10 +226,32 @@ int main()
 	kernel(*(const TRaXKernelArgs*)TRAX_KERNEL_ARGS_ADDRESS);
 	return 0;
 }
-#else
+#else*/
+
+void test_fp4_isa(uint32_t* out_buffer) {
+    uint32_t raw_a = 0x12345678u;
+    uint32_t raw_b = 0x87654321u;
+    fp4x8_t a, b;
+    std::memcpy(&a, &raw_a, sizeof(float));
+    std::memcpy(&b, &raw_b, sizeof(float));
+
+    fp4x8_t mul_out = fp4_mul(a, b);
+    fp4x8_t add_out = fp4_add(a, b);
+    float   dot_out = fp4_dot_f32(a, b);
+
+    std::memcpy(&out_buffer[0], &mul_out, sizeof(uint32_t)); // Expect 0x11111111
+    std::memcpy(&out_buffer[1], &add_out, sizeof(uint32_t)); // Expect 0x22222222
+    std::memcpy(&out_buffer[2], &dot_out, sizeof(uint32_t)); // Expect 0x42280000 (42.0f)
+}
+
+int main(int argc, char* argv[]) {
+	uint32_t* out_buffer;
+	test_fp4_isa(out_buffer);
+
+}
 
 // #include <Windows.h>
-int main(int argc, char* argv[])
+/*int main(int argc, char* argv[])
 {
 	uint pregen_bounce = 0;
 	std::string scene_name = argv[1];
@@ -359,5 +427,5 @@ int main(int argc, char* argv[])
 	stbi_write_png("out.png", args.framebuffer_width, args.framebuffer_height, 4, args.framebuffer, 0);
 
 	return 0;
-}
-#endif
+}*/
+//#endif

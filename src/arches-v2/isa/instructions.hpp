@@ -94,11 +94,48 @@ namespace Arches
 		fr[20].u32 = hit.id; }),
 				};
 
+				/**
+				 * A small array of instructions for 4-bit float operations using funct7
+				 * 
+				 * R-type encodings:
+				 * |--funct7--|--rs2--|--rs1--|--funct3--|--rdest--|--opcode--|
+				 * 31       25|24   20|19   15|14      12|11      7|6         0
+				 * 
+				 * using custom0 means that the full opcode is 0001011, but the bottom two
+				 * bits get chopped off by the shift in "Instruction::get_info()" in riscv.cpp
+				 * 
+				 * fp4.mul: 
+				 * 		0x0,    %1,    %2,	     0x1,        %0,       0x0b
+				 * fp4.add: 
+				 * 		0x1,    %1,    %2,	     0x1,        %0,       0x0b
+				 * fp4.dot.f32: 
+				 * 		0x2,    %1,    %2,	     0x1,        %0,       0x0b
+				 * 
+				 * 
+				 * 
+				 * .insn r opcode, funct3, funct7, rd, rs1, rs2
+				 *
+				 * 
+				 */
+				const inline InstructionInfo isa_custom0_001_funct7[4] = 
+				{
+					InstructionInfo(0x0,"fp4.mul",	InstrType::CUSTOM4, Encoding::R, RegFile::FLOAT, EXEC_DECL {
+
+					}),
+					InstructionInfo(0x1,"fp4.add",	InstrType::CUSTOM4, Encoding::R, RegFile::FLOAT, EXEC_DECL {
+
+					}),
+					InstructionInfo(0x2,"fp4.dot.f32",	InstrType::CUSTOM4, Encoding::R, RegFile::FLOAT, EXEC_DECL {
+
+					}),
+					
+				};
+
 					//implementation of "traceray" instruction
 				const inline InstructionInfo isa_custom0_funct3[8] =
 					{
 						InstructionInfo(0x0, META_DECL { return isa_custom0_000_imm[instr.u.imm_31_12 >> 3]; }),
-						InstructionInfo(0x1, IMPL_NONE),
+						InstructionInfo(0x1, META_DECL { return isa_custom0_001_funct7[instr.r.funct7]; }),			//r-type instruction to allow use of rs1 and rs2 register fields
 						InstructionInfo(0x2, IMPL_NONE),
 						InstructionInfo(0x3, IMPL_NONE),
 						InstructionInfo(0x4, IMPL_NONE),
