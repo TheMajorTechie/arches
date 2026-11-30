@@ -202,7 +202,9 @@ InstructionInfo const isa_SYSTEM[2] =
 {
 	InstructionInfo(0b000000000000, "ecall", InstrType::SYS, Encoding::I, RegFile::INT, EXEC_DECL
 	{
-		//TODO this could be useful for things like printing to console
+		printf("[ECALL] a0 = 0x%08x (%lld) | fa0 = 0x%08x (%f)\n",
+           unit->int_regs->a0.u32, unit->int_regs->a0.s64,
+           unit->float_regs->fa0.u32, unit->float_regs->fa0.f32);
 	}),
 	InstructionInfo(0b000000000001, "ebreak", InstrType::SYS, Encoding::I, RegFile::INT, EXEC_DECL
 	{

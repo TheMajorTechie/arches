@@ -13,7 +13,7 @@ namespace Arches
                     std::memcpy(&f32_bits, &input, sizeof(uint32_t));   //copy input locally
 
                     uint8_t sign = (f32_bits >> 28) & 0x8u;             //shift the input bits until the sign is in bit 3 and mask out everything else
-                    uint8_t everything_else = f32_bits & 0x7fffffffu;
+                    uint32_t everything_else = f32_bits & 0x7fffffffu;
 
 
                     //we're going to have to split by midpoints from 0 to 6.0 because 1 mantissa means steps of 0.5 at smallest

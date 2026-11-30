@@ -244,13 +244,24 @@ inline static void mandelbrot(const TRaXKernelArgs& args)
 	}
 }
 
-#ifdef __riscv 
-int main()
+inline float bits_to_float(uint32_t raw_bits)
 {
-	kernel(*(const TRaXKernelArgs*)TRAX_KERNEL_ARGS_ADDRESS);
-	return 0;
+    float f;
+    std::memcpy(&f, &raw_bits, sizeof(float));
+    return f;
 }
-#else
+
+
+__attribute__((noinline)) void trax_print_freg(float val)
+{
+#ifdef __riscv
+    asm volatile("ecall" : : "f"(val) : "memory");
+#endif
+}
+
+
+
+#ifdef __riscv 
 
 void test_fp4_isa(uint32_t* out_buffer) {
     uint32_t raw_a = 0x12345678u;
@@ -268,25 +279,42 @@ void test_fp4_isa(uint32_t* out_buffer) {
     std::memcpy(&out_buffer[2], &dot_out, sizeof(uint32_t)); // Expect 0x42280000 (42.0f)
 }
 
-void test_fp4_conversion(uint32_t* out_buffer) {
-	uint32_t raw_a = 0xFFFFFFFFu;
-	uint32_t raw_b = 0x00000000u;
+fp4x8_t test_fp4_conversion() {
+	float raw_a = -6.0f;	//0xF; "-" sets MSB to 1; once that's removed and you shift right by 22, it lands in the bucket of 0x102 [4.0, 6.0) which results in exponent 11 and mantissa 1
+	float raw_b = 0.0f;		//0x0
 
-	uint32_t destination;
-	destination = fp4_pack_f32(raw_a, raw_b, destination);
+	fp4x8_t destination = 0.0f;
+	destination = fp4_pack_f32(raw_a, raw_b, destination);	//should give 0xF0 from the above
 
-	std::memcpy(&out_buffer[0], &destination, sizeof(uint32_t)); // Expect 0x11110000
+	return destination;
 }
 
-// int main(int argc, char* argv[]) {
-// 	uint32_t* out_buffer;
-// 	// test_fp4_isa(out_buffer);
-// 	test_fp4_conversion(out_buffer);
-// 	printf("Output from FP4 conversion: %x", out_buffer[0]);
-// }
+int main()
+{
+	const TRaXKernelArgs& args = *(const TRaXKernelArgs*)TRAX_KERNEL_ARGS_ADDRESS;
+	
+	fp4x8_t packed_fp4 = test_fp4_conversion();
+
+	trax_print_freg(packed_fp4);
+
+	return 0;
+}
+#else
+
+
+
+int main(int argc, char* argv[]) {
+	// uint32_t* out_buffer;
+	// test_fp4_isa(out_buffer);
+	// test_fp4_conversion(out_buffer);
+	TRaXKernelArgs args;
+	*args.framebuffer = 0xffff;
+	// printf("Output from FP4 conversion: %x", out_buffer[0]);
+	return 0;
+}
 
 // #include <Windows.h>
-int main(int argc, char* argv[])
+int main2(int argc, char* argv[])
 {
 	uint pregen_bounce = 0;
 	std::string scene_name = argv[1];
@@ -460,6 +488,8 @@ int main(int argc, char* argv[])
 
 	stbi_flip_vertically_on_write(true);
 	stbi_write_png("out.png", args.framebuffer_width, args.framebuffer_height, 4, args.framebuffer, 0);
+
+	
 
 	return 0;
 }
