@@ -9,11 +9,35 @@
 /**FP4 test helpers==================================================== */
 
 using fp4x8_t = float; // 8x FP4 values packed into one float
+using bf16x2_t = float;	//2x BF16 values packed into one float
+
+inline fp4x8_t fp4_pack_f32(float a, float b, fp4x8_t destination) {
+#ifdef __riscv
+    asm volatile(".insn r 0x0b, 0x1, 0x0, %0, %1, %2"
+                 : "+f"(destination)
+                 : "f"(a), "f"(b));
+    return destination;
+#else
+    return 0.0f;
+#endif
+}
+
+inline bf16x2_t bf16_pack_f32(float a, float b) {
+#ifdef __riscv
+	bf16x2_t destination;
+    asm volatile(".insn r 0x0b, 0x1, 0x2, %0, %1, %2"
+                 : "=f"(destination)
+                 : "f"(a), "f"(b));
+    return destination;
+#else
+    return 0.0f;
+#endif
+}
 
 inline fp4x8_t fp4_mul(fp4x8_t a, fp4x8_t b) {
 #ifdef __riscv
     fp4x8_t result;
-    asm volatile(".insn r 0x0b, 0x1, 0x0, %0, %1, %2"
+    asm volatile(".insn r 0x0b, 0x1, 0x4, %0, %1, %2"
                  : "=f"(result)
                  : "f"(a), "f"(b));
     return result;
@@ -25,7 +49,7 @@ inline fp4x8_t fp4_mul(fp4x8_t a, fp4x8_t b) {
 inline fp4x8_t fp4_add(fp4x8_t a, fp4x8_t b) {
 #ifdef __riscv
     fp4x8_t result;
-    asm volatile(".insn r 0x0b, 0x1, 0x1, %0, %1, %2"
+    asm volatile(".insn r 0x0b, 0x1, 0x5, %0, %1, %2"
                  : "=f"(result)
                  : "f"(a), "f"(b));
     return result;
@@ -37,7 +61,7 @@ inline fp4x8_t fp4_add(fp4x8_t a, fp4x8_t b) {
 inline float fp4_dot_f32(fp4x8_t a, fp4x8_t b) {
 #ifdef __riscv
     float result;
-    asm volatile(".insn r 0x0b, 0x1, 0x2, %0, %1, %2"
+    asm volatile(".insn r 0x0b, 0x1, 0x6, %0, %1, %2"
                  : "=f"(result)
                  : "f"(a), "f"(b));
     return result;
@@ -244,10 +268,21 @@ void test_fp4_isa(uint32_t* out_buffer) {
     std::memcpy(&out_buffer[2], &dot_out, sizeof(uint32_t)); // Expect 0x42280000 (42.0f)
 }
 
+void test_fp4_conversion(uint32_t* out_buffer) {
+	uint32_t raw_a = 0xFFFFFFFFu;
+	uint32_t raw_b = 0x00000000u;
+
+	uint32_t destination;
+	destination = fp4_pack_f32(raw_a, raw_b, destination);
+
+	std::memcpy(&out_buffer[0], &destination, sizeof(uint32_t)); // Expect 0x11110000
+}
+
 int main(int argc, char* argv[]) {
 	uint32_t* out_buffer;
-	test_fp4_isa(out_buffer);
-
+	// test_fp4_isa(out_buffer);
+	test_fp4_conversion(out_buffer);
+	printf("Output from FP4 conversion: %x", out_buffer[0]);
 }
 
 // #include <Windows.h>
