@@ -417,12 +417,14 @@ FodyWeavers.xsd
 *.sln.iml
 
 *.png
+*.txt
 
 out/
 
 datasets/
 
 ext/
+src/trax-kernel/riscv/kernel
 src/trax-kernel/riscv/kernel.dump
 justrun.sh
 buildrun.sh
