@@ -73,7 +73,7 @@ inline float fp4_dot_f32(fp4x8_t a, fp4x8_t b) {
 
 //end FP4 test helpers==================================================
 
-/*
+
 inline static uint32_t encode_pixel(rtm::vec3 in)
 {
 	in = rtm::clamp(in, 0.0f, 1.0f);
@@ -250,7 +250,7 @@ int main()
 	kernel(*(const TRaXKernelArgs*)TRAX_KERNEL_ARGS_ADDRESS);
 	return 0;
 }
-#else*/
+#else
 
 void test_fp4_isa(uint32_t* out_buffer) {
     uint32_t raw_a = 0x12345678u;
@@ -278,15 +278,15 @@ void test_fp4_conversion(uint32_t* out_buffer) {
 	std::memcpy(&out_buffer[0], &destination, sizeof(uint32_t)); // Expect 0x11110000
 }
 
-int main(int argc, char* argv[]) {
-	uint32_t* out_buffer;
-	// test_fp4_isa(out_buffer);
-	test_fp4_conversion(out_buffer);
-	printf("Output from FP4 conversion: %x", out_buffer[0]);
-}
+// int main(int argc, char* argv[]) {
+// 	uint32_t* out_buffer;
+// 	// test_fp4_isa(out_buffer);
+// 	test_fp4_conversion(out_buffer);
+// 	printf("Output from FP4 conversion: %x", out_buffer[0]);
+// }
 
 // #include <Windows.h>
-/*int main(int argc, char* argv[])
+int main(int argc, char* argv[])
 {
 	uint pregen_bounce = 0;
 	std::string scene_name = argv[1];
@@ -462,5 +462,5 @@ int main(int argc, char* argv[]) {
 	stbi_write_png("out.png", args.framebuffer_width, args.framebuffer_height, 4, args.framebuffer, 0);
 
 	return 0;
-}*/
-//#endif
+}
+#endif
